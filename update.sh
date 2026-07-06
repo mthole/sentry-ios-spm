@@ -1,8 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-# Updates the wrapper to a new Sentry version.
+# Updates the STATIC Sentry target to a new Sentry version.
 # Usage: ./update.sh 9.9.0
+# The dynamic target ships a repackaged (atom-info-stripped) asset and has its own
+# update step: ./scripts/update-dynamic.sh <version> (see README).
 
 VERSION="${1:-}"
 if [ -z "$VERSION" ]; then
