@@ -7,7 +7,7 @@ SRC="$1"          # path to unzipped Sentry-Dynamic.xcframework
 DST="$2"          # output xcframework path
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
-rm -rf "$DST"; cp -R "$SRC" "$DST"
+rm -rf "$DST"; mkdir -p "$(dirname "$DST")"; cp -R "$SRC" "$DST"
 # unsigned xcframework is valid for an SPM binaryTarget (Package.swift checksum is the
 # integrity guard); drop the stale signature since we mutate the binaries.
 rm -rf "$DST/_CodeSignature"
@@ -42,4 +42,25 @@ find "$DST" -type d -name '*.framework' | while read -r fw; do
   # re-signs embedded frameworks with the app identity at archive time anyway.
   codesign -f -s - "$fw" >/dev/null 2>&1 && echo "  [$fw] re-signed" || echo "  [$fw] SIGN FAILED"
 done
+
+# Reconcile the xcframework's Info.plist: a stripped slice is no longer mergeable, so
+# its MergeableMetadata must be false, otherwise a consumer that tries to merge it
+# would fail. Set the flag from ground truth (does the slice binary still have
+# LC_ATOM_INFO), which also leaves pristine (mac/catalyst) slices marked true.
+python3 - "$DST" <<'PY'
+import plistlib, subprocess, sys, os
+xc = sys.argv[1]
+plist_path = os.path.join(xc, "Info.plist")
+with open(plist_path, "rb") as f:
+    info = plistlib.load(f)
+for lib in info.get("AvailableLibraries", []):
+    bin_path = os.path.join(xc, lib["LibraryIdentifier"], lib["BinaryPath"])
+    lc = subprocess.run(["otool", "-l", bin_path], capture_output=True, text=True).stdout
+    mergeable = "LC_ATOM_INFO" in lc
+    if lib.get("MergeableMetadata") != mergeable:
+        print(f"  [{lib['LibraryIdentifier']}] MergeableMetadata -> {mergeable}")
+    lib["MergeableMetadata"] = mergeable
+with open(plist_path, "wb") as f:
+    plistlib.dump(info, f)
+PY
 echo "done."

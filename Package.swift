@@ -16,8 +16,8 @@ let package = Package(
         ),
         .binaryTarget(
             name: "Sentry-Dynamic",
-            url: "https://github.com/whopio/sentry-ios-spm/releases/download/9.11.0-dynamic-stripped.1/Sentry-Dynamic.xcframework.zip",
-            checksum: "2e6a6e3e40277b9cc99e7a04759a0eca93119f5d21844bb10c022af67a3f70fd"
+            url: "https://github.com/whopio/sentry-ios-spm/releases/download/9.11.0-dynamic-stripped.2/Sentry-Dynamic.xcframework.zip",
+            checksum: "407b063956af2aad9464d339c02a9733d7e764abf5d678f78c8c221fe2f8b5d1"
         ),
         .target(
             name: "SentryCppHelper",
